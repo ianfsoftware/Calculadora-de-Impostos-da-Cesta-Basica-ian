@@ -2,7 +2,8 @@
 Semana 3 — Reescrevendo com programação funcional
 """
 
-from collections import namedtuple
+from collections import namedtuple 
+from functools import reduce
 
 ALIQUOTA_PADRAO = 0.25
 ALIQUOTAS = {"cesta_basica": 0.0, "reduzido": 0.10, "padrao": 0.25}
@@ -48,6 +49,47 @@ def economia_total(itens):
         map(lambda i: round(i.preco * ALIQUOTA_PADRAO, 2) * i.quantidade, itens)
     )
     return round(imposto_padrao - total_impostos(itens), 2)
+
+def criar_calculadora(aliquota_padrao):
+    """Devolve uma função calcular(item) que usa a alíquota padrão informada."""
+    if aliquota_padrao < 0:
+        raise ValueError("A alíquota padrão não pode ser negativa.")
+
+    aliquotas = {
+        "cesta_basica": 0.0,
+        "reduzido": aliquota_padrao * 0.4,
+        "padrao": aliquota_padrao,
+    }
+
+    def calcular(item):
+        if item.categoria not in aliquotas:
+            raise ValueError(f"Categoria inválida: {item.categoria}")
+        imposto_unitario = round(item.preco * aliquotas[item.categoria], 2)
+        return round(imposto_unitario * item.quantidade, 2)
+
+    return calcular
+
+
+def compor(*funcoes):
+    """compor(f, g)(x) == f(g(x)). Sem funções, devolve a identidade."""
+    return reduce(lambda f, g: lambda x: f(g(x)), funcoes, lambda x: x)
+
+
+def valor_final_categoria(itens, categoria):
+    """Valor final (preço + imposto) dos itens de uma categoria."""
+    return float(total_compra(filtrar_por_categoria(itens, categoria)))
+
+
+def gerar_relatorio(itens):
+    """Resumo da compra: valor por categoria, impostos, total e economia."""
+    return {
+        "por_categoria": dict(
+            map(lambda c: (c, valor_final_categoria(itens, c)), ALIQUOTAS)
+        ),
+        "total_impostos": total_impostos(itens),
+        "total": total_compra(itens),
+        "economia": economia_total(itens),
+    }
 
 
 if __name__ == "__main__":
